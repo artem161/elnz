@@ -25,12 +25,13 @@ export class TypeOrmCareRequestRepository implements CareRequestRepository {
       status,
     });
     const saved = await this.repo.save(entity);
-    
+
     return saved.toDomain();
   }
 
   async findById(id: number): Promise<CareRequest | null> {
     const found = await this.repo.findOne({ where: { id } });
+
     return found ? found.toDomain() : null;
   }
 

@@ -11,6 +11,9 @@ import { validateBody } from './middleware/validate.js';
 import { LoginInputDto, RegisterInputDto, type TokenResponseDto } from './dto/AuthDtos.js';
 import { UpdateMeInputDto, toMeResponseDto, type MeResponseDto } from './dto/UserDtos.js';
 import { type StatsResponseDto } from './dto/StatsDtos.js';
+import { CreateCareRequest } from '../../core/care-requests/use-cases/CreateCareRequest.js';
+import { CreateCareRequestInputDto } from './dto/CareRequestDtos.js';
+import { CareKind } from '../../core/care-requests/entities/enums/CareKind.js';
 
 export function createRoutes(
   registerUser: RegisterUser,
@@ -19,6 +22,7 @@ export function createRoutes(
   updateMe: UpdateMe,
   deleteMe: DeleteMe,
   getUserCount: GetUserCount,
+  createCareRequest: CreateCareRequest,
   auth: ReturnType<typeof authMiddleware>
 ) {
   const router = Router();
@@ -46,6 +50,21 @@ export function createRoutes(
       const token = await loginUser.execute(username, password);
       const response: TokenResponseDto = { token };
       res.json(response);
+    } catch (e) { next(e); }
+  });
+
+  router.post('/care-requests', validateBody(CreateCareRequestInputDto), async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { kind, startAt, endAt, clientName, extraInfo } = req.body as CreateCareRequestInputDto;
+      const kindEnum = kind === 'household' ? CareKind.Household : CareKind.Medical;
+      const created = await createCareRequest.execute(
+        kindEnum,
+        new Date(startAt),
+        new Date(endAt),
+        clientName,
+        extraInfo ?? ''
+      );
+      res.status(201).json({ id: created.id });
     } catch (e) { next(e); }
   });
 
@@ -81,5 +100,3 @@ export function createRoutes(
 
   return router;
 }
-
-

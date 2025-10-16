@@ -11,9 +11,12 @@ import { GetMe } from './core/users/use-cases/GetMe.js';
 import { UpdateMe } from './core/users/use-cases/UpdateMe.js';
 import { DeleteMe } from './core/users/use-cases/DeleteMe.js';
 import { GetUserCount } from './core/stats/use-cases/GetUserCount.js';
+import { CreateCareRequest } from './core/care-requests/use-cases/CreateCareRequest.js';
 import { authMiddleware } from './entrypoints/http/middleware/auth.js';
 import { createRoutes } from './entrypoints/http/routes.js';
 import { Config } from './configuration/Config.js';
+import { TypeOrmCareRequestRepository } from './dataproviders/typeorm/repositories/TypeOrmCareRequestRepository.js';
+import { CareRequestEntity } from './dataproviders/typeorm/entities/CareRequestEntity.js';
 
 const app = express();
 const allowedOrigins = Config.corsOrigin;
@@ -30,6 +33,7 @@ app.use(express.json());
 const tokens = new JwtTokenService(Config.jwtSecret);
 const hasher = new BcryptPasswordHasher();
 const userRepo = new TypeOrmUserRepository(AppDataSource.getRepository(UserEntity));
+const careRequestRepo = new TypeOrmCareRequestRepository(AppDataSource.getRepository(CareRequestEntity));
 
 const registerUser = new RegisterUser(userRepo, hasher, tokens);
 const loginUser = new LoginUser(userRepo, hasher, tokens);
@@ -37,10 +41,11 @@ const getMe = new GetMe(userRepo);
 const updateMe = new UpdateMe(userRepo, hasher);
 const deleteMe = new DeleteMe(userRepo);
 const getUserCount = new GetUserCount(userRepo);
+const createCareRequest = new CreateCareRequest(careRequestRepo);
 
 const auth = authMiddleware(tokens);
 
-app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, auth));
+app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, auth));
 
 const port = Config.port;
 
@@ -55,5 +60,3 @@ start().catch((err) => {
   console.error('Failed to start server', err);
   process.exit(1);
 });
-
-
