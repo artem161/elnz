@@ -103,7 +103,7 @@ export function createRoutes(
       if (!Number.isFinite(id) || id <= 0) {
         return res.status(400).json({ error: 'invalid_id' });
       }
-      
+
       await applyToCareRequest.execute(id);
       res.status(204).send();
     } catch (e) { next(e); }

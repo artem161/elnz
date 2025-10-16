@@ -5,6 +5,7 @@ const API_BASE = (import.meta as any).env?.VITE_API_BASE || 'http://localhost:30
 async function api(path: string, options?: RequestInit) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (res.status === 204) return null;
   if (!res.ok) throw new Error((await res.json()).error || 'request_failed');
   return res.json();
 }
@@ -180,16 +181,19 @@ function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
       </div>
 
       {selectedId !== null && (
-        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} />
+        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} onApplied={() => load()} />
       )}
     </div>
   );
 }
 
-function CareRequestDetailsModal({ id, onClose }: { id: number; onClose: () => void }) {
+function CareRequestDetailsModal({ id, onClose, onApplied }: { id: number; onClose: () => void; onApplied: () => void }) {
   const [item, setItem] = useState<CareRequestItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [applyLoading, setApplyLoading] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [applySuccess, setApplySuccess] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,6 +215,23 @@ function CareRequestDetailsModal({ id, onClose }: { id: number; onClose: () => v
 
   const start = item ? new Date(item.startAt) : null;
   const end = item ? new Date(item.endAt) : null;
+
+  const apply = async () => {
+    setApplyLoading(true);
+    setApplyError(null);
+    setApplySuccess(false);
+    try {
+      await api(`/care-requests/${id}/apply`, { method: 'POST' });
+      setApplySuccess(true);
+      const res = await api(`/care-requests/${id}`, { method: 'GET' });
+      setItem(res as CareRequestItem);
+      onApplied();
+    } catch (err: any) {
+      setApplyError(err.message || 'request_failed');
+    } finally {
+      setApplyLoading(false);
+    }
+  };
 
   return (
     <div
@@ -251,6 +272,17 @@ function CareRequestDetailsModal({ id, onClose }: { id: number; onClose: () => v
               <div><b>End:</b> {end?.toLocaleString()}</div>
               {item.extraInfo && <div><b>Extra info:</b> {item.extraInfo}</div>}
               <div><b>Status:</b> <span style={{ textTransform: 'capitalize' }}>{item.status}</span></div>
+
+              {applyError && <div style={{ color: 'crimson' }}>{applyError}</div>}
+              {applySuccess && <div style={{ color: 'seagreen' }}>Application submitted. This request is now closed.</div>}
+
+              {item.status === 'open' && (
+                <div style={{ marginTop: 8 }}>
+                  <button onClick={apply} disabled={applyLoading}>
+                    {applyLoading ? 'Applying…' : 'Apply as caregiver'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
