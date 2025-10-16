@@ -12,8 +12,9 @@ import { LoginInputDto, RegisterInputDto, type TokenResponseDto } from './dto/Au
 import { UpdateMeInputDto, toMeResponseDto, type MeResponseDto } from './dto/UserDtos.js';
 import { type StatsResponseDto } from './dto/StatsDtos.js';
 import { CreateCareRequest } from '../../core/care-requests/use-cases/CreateCareRequest.js';
-import { CreateCareRequestInputDto } from './dto/CareRequestDtos.js';
+import { CreateCareRequestInputDto, toCareRequestResponseDto, type CareRequestResponseDto } from './dto/CareRequestDtos.js';
 import { CareKind } from '../../core/care-requests/entities/enums/CareKind.js';
+import { GetOpenCareRequests } from '../../core/care-requests/use-cases/GetOpenCareRequests.js';
 
 export function createRoutes(
   registerUser: RegisterUser,
@@ -23,6 +24,7 @@ export function createRoutes(
   deleteMe: DeleteMe,
   getUserCount: GetUserCount,
   createCareRequest: CreateCareRequest,
+  getOpenCareRequests: GetOpenCareRequests,
   auth: ReturnType<typeof authMiddleware>
 ) {
   const router = Router();
@@ -65,6 +67,14 @@ export function createRoutes(
         extraInfo ?? ''
       );
       res.status(201).json({ id: created.id });
+    } catch (e) { next(e); }
+  });
+
+  router.get('/care-requests/open', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const open = await getOpenCareRequests.execute();
+      const response: CareRequestResponseDto[] = open.map(toCareRequestResponseDto);
+      res.json(response);
     } catch (e) { next(e); }
   });
 

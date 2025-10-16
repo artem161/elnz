@@ -12,5 +12,6 @@ export interface CareRequestRepository {
     status: CareRequestStatus
   ): Promise<CareRequest>;
   findById(id: number): Promise<CareRequest | null>;
+  findOpen(): Promise<CareRequest[]>;
   updateStatus(id: number, status: CareRequestStatus): Promise<void>;
 }

@@ -38,4 +38,10 @@ export class TypeOrmCareRequestRepository implements CareRequestRepository {
   async updateStatus(id: number, status: CareRequestStatus): Promise<void> {
     await this.repo.update({ id }, { status });
   }
+
+  async findOpen() {
+    const entities = await this.repo.find({ where: { status: CareRequestStatus.Open }, order: { startAt: 'ASC' } });
+
+    return entities.map((e) => e.toDomain());
+  }
 }
