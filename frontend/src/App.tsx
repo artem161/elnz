@@ -19,7 +19,9 @@ export default function App() {
 
       <CareRequestForm onCreated={() => setReloadKey((k) => k + 1)} />
 
-      <OpenCareRequestsList reloadKey={reloadKey} />
+      <RequestsCalendar reloadKey={reloadKey} onChanged={() => setReloadKey((k) => k + 1)} />
+
+      <OpenCareRequestsList reloadKey={reloadKey} onChanged={() => setReloadKey((k) => k + 1)} />
     </div>
   );
 }
@@ -117,7 +119,136 @@ type CareRequestItem = {
   status: 'open' | 'closed';
 };
 
-function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
+function RequestsCalendar({ reloadKey, onChanged }: { reloadKey: number; onChanged?: () => void }) {
+  const [items, setItems] = useState<CareRequestItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<Date>(new Date());
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api('/care-requests/open', { method: 'GET' });
+      setItems(res as CareRequestItem[]);
+    } catch (err: any) {
+      setError(err.message || 'request_failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, [reloadKey]);
+
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const firstOfMonth = new Date(year, month, 1);
+  const startWeekday = firstOfMonth.getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const prevMonth = () => setCursor(new Date(year, month - 1, 1));
+  const nextMonth = () => setCursor(new Date(year, month + 1, 1));
+
+  const cells: Array<{ date: Date; inMonth: boolean }> = [];
+  // Leading blanks
+  for (let i = 0; i < startWeekday; i++) {
+    const d = new Date(year, month, i - startWeekday + 1);
+    cells.push({ date: d, inMonth: false });
+  }
+  // Month days
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ date: new Date(year, month, d), inMonth: true });
+  }
+  // Trailing blanks to complete weeks
+  while (cells.length % 7 !== 0) {
+    const last = cells[cells.length - 1].date;
+    const d = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
+    cells.push({ date: d, inMonth: false });
+  }
+
+  const eventsOnDay = (day: Date) => {
+    const startOfDay = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0);
+    const endOfDay = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999);
+    return items.filter((it) => {
+      const start = new Date(it.startAt);
+      const end = new Date(it.endAt);
+      return start <= endOfDay && end >= startOfDay;
+    });
+  };
+
+  return (
+    <div style={{ marginTop: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <h2 style={{ margin: 0 }}>{cursor.toLocaleString(undefined, { month: 'long', year: 'numeric' })}</h2>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={prevMonth}>&lt;</button>
+          <button onClick={nextMonth}>&gt;</button>
+        </div>
+      </div>
+      {loading && <div>Loading calendar…</div>}
+      {error && <div style={{ color: 'crimson' }}>{error}</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+        {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d) => (
+          <div key={d} style={{ fontWeight: 600, textAlign: 'center', padding: '4px 0' }}>{d}</div>
+        ))}
+        {cells.map(({ date, inMonth }, idx) => {
+          const evs = eventsOnDay(date);
+          const isToday = (() => { const t = new Date(); return t.toDateString() === date.toDateString(); })();
+          return (
+            <div key={idx} style={{
+              border: '1px solid #e5e7eb',
+              borderRadius: 6,
+              minHeight: 78,
+              padding: 6,
+              background: inMonth ? '#fff' : '#fafafa',
+              opacity: inMonth ? 1 : 0.6,
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: 12, color: '#666' }}>{date.getDate()}</div>
+                {isToday && <span style={{ fontSize: 10, color: '#2563eb' }}>today</span>}
+              </div>
+              <div style={{ display: 'grid', gap: 4, marginTop: 4 }}>
+                {evs.slice(0, 3).map((ev) => {
+                  const start = new Date(ev.startAt);
+                  const end = new Date(ev.endAt);
+                  const startTime = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  const endTime = end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  return (
+                    <div
+                      key={ev.id}
+                      style={{
+                        fontSize: 12,
+                        padding: '2px 4px',
+                        borderRadius: 4,
+                        background: ev.kind === 'medical' ? '#dbeafe' : '#dcfce7',
+                        color: '#111',
+                        border: '1px solid #e5e7eb',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => setSelectedId(ev.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedId(ev.id); }}
+                    >
+                      <span style={{ color: '#374151' }}>{startTime}–{endTime}</span> {ev.clientName}
+                    </div>
+                  );
+                })}
+                {evs.length > 3 && <div style={{ fontSize: 12, color: '#666' }}>+{evs.length - 3} more</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {selectedId !== null && (
+        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} onApplied={() => { load(); onChanged && onChanged(); }} />
+      )}
+    </div>
+  );
+}
+
+function OpenCareRequestsList({ reloadKey, onChanged }: { reloadKey: number; onChanged?: () => void }) {
   const [items, setItems] = useState<CareRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +312,7 @@ function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
       </div>
 
       {selectedId !== null && (
-        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} onApplied={() => load()} />
+        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} onApplied={() => { load(); onChanged && onChanged(); }} />
       )}
     </div>
   );
