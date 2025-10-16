@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const API_BASE = (import.meta as any).env?.VITE_API_BASE || 'http://localhost:3000/api';
 
@@ -10,16 +10,20 @@ async function api(path: string, options?: RequestInit) {
 }
 
 export default function App() {
+  const [reloadKey, setReloadKey] = useState(0);
+
   return (
     <div style={{ maxWidth: 600, margin: '2rem auto', fontFamily: 'Inter, system-ui, sans-serif' }}>
       <h1>Elanza SaaS PoC</h1>
 
-      <CareRequestForm />
+      <CareRequestForm onCreated={() => setReloadKey((k) => k + 1)} />
+
+      <OpenCareRequestsList reloadKey={reloadKey} />
     </div>
   );
 }
 
-function CareRequestForm() {
+function CareRequestForm({ onCreated }: { onCreated: () => void }) {
   const [kind, setKind] = useState<'household' | 'medical'>('household');
   const [startAt, setStartAt] = useState(''); // datetime-local (YYYY-MM-DDTHH:mm)
   const [endAt, setEndAt] = useState('');
@@ -47,6 +51,7 @@ function CareRequestForm() {
       };
       const res = await api('/care-requests', { method: 'POST', body: JSON.stringify(payload) });
       setCreatedId(res.id);
+      onCreated();
       // Reset form after success
       setKind('household');
       setStartAt('');
@@ -97,6 +102,76 @@ function CareRequestForm() {
 
         <button type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Create request'}</button>
       </form>
+    </div>
+  );
+}
+
+type CareRequestItem = {
+  id: number;
+  kind: 'household' | 'medical';
+  startAt: string;
+  endAt: string;
+  clientName: string;
+  extraInfo: string;
+  status: 'open' | 'closed';
+};
+
+function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
+  const [items, setItems] = useState<CareRequestItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api('/care-requests/open', { method: 'GET' });
+      setItems(res as CareRequestItem[]);
+    } catch (err: any) {
+      setError(err.message || 'request_failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [reloadKey]);
+
+  return (
+    <div style={{ marginTop: 32 }}>
+      <h2>Open care requests</h2>
+      {loading && <div>Loading…</div>}
+      {error && <div style={{ color: 'crimson' }}>{error}</div>}
+      {!loading && items.length === 0 && !error && (
+        <div>No open care requests.</div>
+      )}
+      <div style={{ display: 'grid', gap: 12 }}>
+        {items.map((it) => {
+          const start = new Date(it.startAt);
+          const end = new Date(it.endAt);
+          return (
+            <div
+              key={it.id}
+              style={{
+                border: '1px solid #e5e7eb',
+                borderRadius: 8,
+                padding: 12,
+                background: '#fafafa',
+              }}
+            >
+              <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginBottom: 4 }}>
+                <div style={{ fontWeight: 600 }}>{it.clientName}</div>
+                <span style={{ fontSize: 12, color: '#666', textTransform: 'capitalize' }}>{it.kind}</span>
+              </div>
+              <div style={{ color: '#111' }}>
+                {start.toLocaleString()} → {end.toLocaleString()}
+              </div>
+              {it.extraInfo && <div style={{ color: '#555', marginTop: 6 }}>{it.extraInfo}</div>}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
