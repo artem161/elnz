@@ -14,6 +14,7 @@ import { GetUserCount } from './core/stats/use-cases/GetUserCount.js';
 import { CreateCareRequest } from './core/care-requests/use-cases/CreateCareRequest.js';
 import { GetOpenCareRequests } from './core/care-requests/use-cases/GetOpenCareRequests.js';
 import { GetCareRequestById } from './core/care-requests/use-cases/GetCareRequestById.js';
+import { ApplyToCareRequest } from './core/care-requests/use-cases/ApplyToCareRequest.js';
 import { authMiddleware } from './entrypoints/http/middleware/auth.js';
 import { createRoutes } from './entrypoints/http/routes.js';
 import { Config } from './configuration/Config.js';
@@ -46,10 +47,11 @@ const getUserCount = new GetUserCount(userRepo);
 const createCareRequest = new CreateCareRequest(careRequestRepo);
 const getOpenCareRequests = new GetOpenCareRequests(careRequestRepo);
 const getCareRequestById = new GetCareRequestById(careRequestRepo);
+const applyToCareRequest = new ApplyToCareRequest(careRequestRepo);
 
 const auth = authMiddleware(tokens);
 
-app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, getOpenCareRequests, getCareRequestById, auth));
+app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, getOpenCareRequests, getCareRequestById, applyToCareRequest, auth));
 
 const port = Config.port;
 
