@@ -40,10 +40,6 @@ export class TypeOrmUserRepository implements UserRepository {
   async deleteById(id: number): Promise<void> {
     await this.repo.delete({ id });
   }
-
-  async countAll(): Promise<number> {
-    return this.repo.count();
-  }
 }
 
 

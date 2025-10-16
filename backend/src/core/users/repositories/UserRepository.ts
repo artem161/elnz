@@ -7,5 +7,4 @@ export interface UserRepository {
   updateDisplayName(id: number, displayName: string): Promise<void>;
   updatePasswordHash(id: number, passwordHash: string): Promise<void>;
   deleteById(id: number): Promise<void>;
-  countAll(): Promise<number>;
 }

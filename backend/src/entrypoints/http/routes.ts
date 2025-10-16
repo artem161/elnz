@@ -4,13 +4,11 @@ import { LoginUser } from '../../core/users/use-cases/LoginUser.js';
 import { GetMe } from '../../core/users/use-cases/GetMe.js';
 import { UpdateMe } from '../../core/users/use-cases/UpdateMe.js';
 import { DeleteMe } from '../../core/users/use-cases/DeleteMe.js';
-import { GetUserCount } from '../../core/stats/use-cases/GetUserCount.js';
 import { authMiddleware, AuthedRequest } from './middleware/auth.js';
 import { AppError } from '../../core/shared/errors/AppError.js';
 import { validateBody } from './middleware/validate.js';
 import { LoginInputDto, RegisterInputDto, type TokenResponseDto } from './dto/AuthDtos.js';
 import { UpdateMeInputDto, toMeResponseDto, type MeResponseDto } from './dto/UserDtos.js';
-import { type StatsResponseDto } from './dto/StatsDtos.js';
 import { CreateCareRequest } from '../../core/care-requests/use-cases/CreateCareRequest.js';
 import { CreateCareRequestInputDto, toCareRequestResponseDto, type CareRequestResponseDto } from './dto/CareRequestDtos.js';
 import { CareKind } from '../../core/care-requests/entities/enums/CareKind.js';
@@ -24,7 +22,6 @@ export function createRoutes(
   getMe: GetMe,
   updateMe: UpdateMe,
   deleteMe: DeleteMe,
-  getUserCount: GetUserCount,
   createCareRequest: CreateCareRequest,
   getOpenCareRequests: GetOpenCareRequests,
   getCareRequestById: GetCareRequestById,
@@ -35,13 +32,6 @@ export function createRoutes(
 
   router.get('/health', (_req, res) => res.json({ ok: true }));
 
-  router.get('/public/stats', async (_req: Request, res: Response, next: NextFunction) => {
-    try {
-      const userCount = await getUserCount.execute();
-      const response: StatsResponseDto = { userCount: userCount };
-      res.json(response);
-    } catch (e) { next(e); }
-  });
   router.post('/auth/register', validateBody(RegisterInputDto), async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { username, displayName, password } = req.body as RegisterInputDto;

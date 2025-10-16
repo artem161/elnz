@@ -10,7 +10,6 @@ import { LoginUser } from './core/users/use-cases/LoginUser.js';
 import { GetMe } from './core/users/use-cases/GetMe.js';
 import { UpdateMe } from './core/users/use-cases/UpdateMe.js';
 import { DeleteMe } from './core/users/use-cases/DeleteMe.js';
-import { GetUserCount } from './core/stats/use-cases/GetUserCount.js';
 import { CreateCareRequest } from './core/care-requests/use-cases/CreateCareRequest.js';
 import { GetOpenCareRequests } from './core/care-requests/use-cases/GetOpenCareRequests.js';
 import { GetCareRequestById } from './core/care-requests/use-cases/GetCareRequestById.js';
@@ -43,7 +42,6 @@ const loginUser = new LoginUser(userRepo, hasher, tokens);
 const getMe = new GetMe(userRepo);
 const updateMe = new UpdateMe(userRepo, hasher);
 const deleteMe = new DeleteMe(userRepo);
-const getUserCount = new GetUserCount(userRepo);
 const createCareRequest = new CreateCareRequest(careRequestRepo);
 const getOpenCareRequests = new GetOpenCareRequests(careRequestRepo);
 const getCareRequestById = new GetCareRequestById(careRequestRepo);
@@ -51,7 +49,7 @@ const applyToCareRequest = new ApplyToCareRequest(careRequestRepo);
 
 const auth = authMiddleware(tokens);
 
-app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, getOpenCareRequests, getCareRequestById, applyToCareRequest, auth));
+app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, createCareRequest, getOpenCareRequests, getCareRequestById, applyToCareRequest, auth));
 
 const port = Config.port;
 
