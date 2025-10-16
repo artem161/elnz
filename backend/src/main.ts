@@ -13,6 +13,7 @@ import { DeleteMe } from './core/users/use-cases/DeleteMe.js';
 import { GetUserCount } from './core/stats/use-cases/GetUserCount.js';
 import { CreateCareRequest } from './core/care-requests/use-cases/CreateCareRequest.js';
 import { GetOpenCareRequests } from './core/care-requests/use-cases/GetOpenCareRequests.js';
+import { GetCareRequestById } from './core/care-requests/use-cases/GetCareRequestById.js';
 import { authMiddleware } from './entrypoints/http/middleware/auth.js';
 import { createRoutes } from './entrypoints/http/routes.js';
 import { Config } from './configuration/Config.js';
@@ -44,10 +45,11 @@ const deleteMe = new DeleteMe(userRepo);
 const getUserCount = new GetUserCount(userRepo);
 const createCareRequest = new CreateCareRequest(careRequestRepo);
 const getOpenCareRequests = new GetOpenCareRequests(careRequestRepo);
+const getCareRequestById = new GetCareRequestById(careRequestRepo);
 
 const auth = authMiddleware(tokens);
 
-app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, getOpenCareRequests, auth));
+app.use('/api', createRoutes(registerUser, loginUser, getMe, updateMe, deleteMe, getUserCount, createCareRequest, getOpenCareRequests, getCareRequestById, auth));
 
 const port = Config.port;
 

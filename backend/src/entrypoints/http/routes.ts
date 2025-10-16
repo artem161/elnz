@@ -15,6 +15,7 @@ import { CreateCareRequest } from '../../core/care-requests/use-cases/CreateCare
 import { CreateCareRequestInputDto, toCareRequestResponseDto, type CareRequestResponseDto } from './dto/CareRequestDtos.js';
 import { CareKind } from '../../core/care-requests/entities/enums/CareKind.js';
 import { GetOpenCareRequests } from '../../core/care-requests/use-cases/GetOpenCareRequests.js';
+import { GetCareRequestById } from '../../core/care-requests/use-cases/GetCareRequestById.js';
 
 export function createRoutes(
   registerUser: RegisterUser,
@@ -25,6 +26,7 @@ export function createRoutes(
   getUserCount: GetUserCount,
   createCareRequest: CreateCareRequest,
   getOpenCareRequests: GetOpenCareRequests,
+  getCareRequestById: GetCareRequestById,
   auth: ReturnType<typeof authMiddleware>
 ) {
   const router = Router();
@@ -74,6 +76,20 @@ export function createRoutes(
     try {
       const open = await getOpenCareRequests.execute();
       const response: CareRequestResponseDto[] = open.map(toCareRequestResponseDto);
+      res.json(response);
+    } catch (e) { next(e); }
+  });
+
+  router.get('/care-requests/:id', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number(req.params.id);
+
+      if (!Number.isFinite(id) || id <= 0) {
+        return res.status(400).json({ error: 'invalid_id' });
+      }
+
+      const cr = await getCareRequestById.execute(id);
+      const response: CareRequestResponseDto = toCareRequestResponseDto(cr);
       res.json(response);
     } catch (e) { next(e); }
   });
