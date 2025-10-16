@@ -120,6 +120,7 @@ function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
   const [items, setItems] = useState<CareRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -158,7 +159,12 @@ function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
                 borderRadius: 8,
                 padding: 12,
                 background: '#fafafa',
+                cursor: 'pointer',
               }}
+              onClick={() => setSelectedId(it.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedId(it.id); }}
             >
               <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginBottom: 4 }}>
                 <div style={{ fontWeight: 600 }}>{it.clientName}</div>
@@ -171,6 +177,83 @@ function OpenCareRequestsList({ reloadKey }: { reloadKey: number }) {
             </div>
           );
         })}
+      </div>
+
+      {selectedId !== null && (
+        <CareRequestDetailsModal id={selectedId} onClose={() => setSelectedId(null)} />
+      )}
+    </div>
+  );
+}
+
+function CareRequestDetailsModal({ id, onClose }: { id: number; onClose: () => void }) {
+  const [item, setItem] = useState<CareRequestItem | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await api(`/care-requests/${id}`, { method: 'GET' });
+        if (!cancelled) setItem(res as CareRequestItem);
+      } catch (err: any) {
+        if (!cancelled) setError(err.message || 'request_failed');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    run();
+    return () => { cancelled = true; };
+  }, [id]);
+
+  const start = item ? new Date(item.startAt) : null;
+  const end = item ? new Date(item.endAt) : null;
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.5)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        zIndex: 1000,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: 'white',
+          borderRadius: 8,
+          width: 'min(640px, 94vw)',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #eee' }}>
+          <div style={{ fontWeight: 600 }}>Care request details</div>
+          <button onClick={onClose} style={{ border: 0, background: 'transparent', fontSize: 20, lineHeight: 1, cursor: 'pointer' }} aria-label="Close">×</button>
+        </div>
+        <div style={{ padding: 16 }}>
+          {loading && <div>Loading…</div>}
+          {error && <div style={{ color: 'crimson' }}>{error}</div>}
+          {(!loading && !error && item) && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div><b>Request ID:</b> {item.id}</div>
+              <div><b>Client:</b> {item.clientName}</div>
+              <div><b>Kind:</b> <span style={{ textTransform: 'capitalize' }}>{item.kind}</span></div>
+              <div><b>Start:</b> {start?.toLocaleString()}</div>
+              <div><b>End:</b> {end?.toLocaleString()}</div>
+              {item.extraInfo && <div><b>Extra info:</b> {item.extraInfo}</div>}
+              <div><b>Status:</b> <span style={{ textTransform: 'capitalize' }}>{item.status}</span></div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
